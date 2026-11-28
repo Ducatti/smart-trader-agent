@@ -114,3 +114,24 @@ def test_backtest_cli(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "Resultado total" in text
     assert out.exists()
+
+
+def test_opening_range_signals():
+    from trader_agent.strategy import OpeningRangeStrategy
+
+    bars = [(100, 110, 95, 105), (105, 108, 100, 102), (102, 109, 101, 108),  # faixa 95-110
+            (108, 112, 107, 111),   # fecha acima de 110 -> compra
+            (111, 111, 100, 104),   # volta para dentro: mantém a compra
+            (104, 104, 90, 92)]     # fecha abaixo de 95 -> vende
+    candles = make_candles(bars, start="09:00")
+    s = OpeningRangeStrategy(minutes=15).signals(candles)
+    assert s.tolist() == [0, 0, 0, 1, 1, -1]
+
+
+def test_opening_range_resets_each_day():
+    from trader_agent.strategy import OpeningRangeStrategy
+
+    day1 = make_candles([(100, 110, 95, 105)] * 3 + [(110, 120, 110, 120)], start="09:00")
+    day2 = make_candles([(100, 110, 95, 105)] * 4, day="2026-11-30", start="09:00")
+    s = OpeningRangeStrategy(minutes=15).signals(pd.concat([day1, day2]))
+    assert s.tolist() == [0, 0, 0, 1, 0, 0, 0, 0]

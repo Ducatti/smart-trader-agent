@@ -50,10 +50,15 @@ class CostsConfig(BaseModel):
 
 
 class StrategyConfig(BaseModel):
-    """Parâmetros da estratégia de cruzamento de médias."""
+    """Estratégia escolhida e seus parâmetros."""
 
+    name: Literal["ma_cross", "opening_range"] = "ma_cross"
+    # cruzamento de médias
     fast: int = Field(9, ge=1)
     slow: int = Field(21, ge=2)
+    # rompimento da abertura
+    opening_minutes: int = Field(15, ge=5)
+    # comuns
     allow_short: bool = True
     take_profit_points: float | None = Field(None, gt=0)
 

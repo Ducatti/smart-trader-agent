@@ -32,9 +32,12 @@ costs:
   per_contract_per_side_brl: 0.30   # emolumentos e taxas por contrato, na entrada e na saída
   slippage_points: 5                # derrapagem: diferença entre o preço esperado e o executado
 
-# Estratégia: cruzamento de médias móveis (etapa 2).
+# Estratégia (etapa 2). Opções: "ma_cross" (cruzamento de médias)
+# ou "opening_range" (rompimento da faixa de abertura).
 strategy:
+  name: ma_cross
   fast: 9                  # média rápida, em candles
   slow: 21                 # média lenta, em candles
+  opening_minutes: 15      # duração da faixa de abertura (opening_range)
   allow_short: true        # permite operar vendido (apostar na queda)
   take_profit_points: null # alvo de lucro em pontos; null = sem alvo, sai pelo sinal contrário

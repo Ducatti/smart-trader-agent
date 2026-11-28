@@ -63,10 +63,11 @@ def cmd_summary(args: argparse.Namespace) -> int:
 def cmd_backtest(args: argparse.Namespace) -> int:
     from trader_agent.backtest import format_metrics, run_backtest
     from trader_agent.config import AgentConfig, StrategyConfig
-    from trader_agent.strategy import MACrossStrategy
+    from trader_agent.strategy import build_strategy
 
     cfg = load_config(args.config) if Path(args.config).exists() else AgentConfig()
-    overrides = {k: v for k, v in {"fast": args.fast, "slow": args.slow,
+    overrides = {k: v for k, v in {"name": args.estrategia, "fast": args.fast, "slow": args.slow,
+                                   "opening_minutes": args.abertura,
                                    "take_profit_points": args.alvo}.items() if v is not None}
     if args.so_compra:
         overrides["allow_short"] = False
@@ -83,7 +84,7 @@ def cmd_backtest(args: argparse.Namespace) -> int:
         print("Nenhum candle no período escolhido.", file=sys.stderr)
         return 1
 
-    strategy = MACrossStrategy(scfg.fast, scfg.slow, scfg.allow_short)
+    strategy = build_strategy(scfg)
     result = run_backtest(candles, strategy.signals(candles), cfg, scfg.take_profit_points)
 
     print(f"Estratégia: {strategy.name}" + (" (só compra)" if not scfg.allow_short else ""))
@@ -122,6 +123,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("csv")
     b.add_argument("--config", default=DEFAULT_CONFIG,
                    help="se o arquivo não existir, usa os valores padrão")
+    b.add_argument("--estrategia", choices=["ma_cross", "opening_range"],
+                   help="ma_cross (cruzamento de médias) ou opening_range (rompimento da abertura)")
+    b.add_argument("--abertura", type=int, help="minutos da faixa de abertura (opening_range)")
     b.add_argument("--fast", type=int, help="período da média rápida")
     b.add_argument("--slow", type=int, help="período da média lenta")
     b.add_argument("--stop", type=float, help="stop por operação, em pontos")

@@ -47,6 +47,17 @@ vendido.
 - ❌ Sofre em dias **laterais**, quando as médias se cruzam várias vezes, cada
   cruzamento vira uma operação, e os custos e pequenos prejuízos se acumulam.
 
+## 3b. Rompimento da faixa de abertura
+
+Os primeiros minutos do pregão (ex.: 9h00 às 9h15) formam uma **faixa**, com a
+máxima e a mínima desse período. Se um candle fechar **acima da máxima**, a
+estratégia compra. Se fechar **abaixo da mínima**, vende. A ideia é que quem
+"vence" a disputa da abertura costuma comandar o dia.
+
+```bash
+trader-agent backtest data/WIN_M5.csv --estrategia opening_range --abertura 15 --stop 500 --alvo 600
+```
+
 ## 4. Gestão de risco (mais importante que a estratégia)
 
 | Regra | O que faz | Padrão |
