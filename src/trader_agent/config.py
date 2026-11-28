@@ -42,12 +42,36 @@ class RiskConfig(BaseModel):
         return self
 
 
+class CostsConfig(BaseModel):
+    """Custos usados no backtest. Valores aproximados: confira na sua corretora e na B3."""
+
+    per_contract_per_side_brl: float = Field(0.30, ge=0)
+    slippage_points: float = Field(5, ge=0)
+
+
+class StrategyConfig(BaseModel):
+    """Parâmetros da estratégia de cruzamento de médias."""
+
+    fast: int = Field(9, ge=1)
+    slow: int = Field(21, ge=2)
+    allow_short: bool = True
+    take_profit_points: float | None = Field(None, gt=0)
+
+    @model_validator(mode="after")
+    def _check_periods(self) -> "StrategyConfig":
+        if self.fast >= self.slow:
+            raise ValueError("A média rápida (fast) precisa ser menor que a lenta (slow)")
+        return self
+
+
 class AgentConfig(BaseModel):
     mt5: MT5Config = MT5Config()
     symbol: str = "WIN$"
     timeframe: Timeframe = "M5"
     risk: RiskConfig = RiskConfig()
     point_value_brl: float = Field(0.20, gt=0)
+    costs: CostsConfig = CostsConfig()
+    strategy: StrategyConfig = StrategyConfig()
 
 
 def load_config(path: str | Path) -> AgentConfig:
