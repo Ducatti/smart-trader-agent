@@ -1,0 +1,31 @@
+[project]
+name = "smart-trader-agent"
+version = "0.1.0"
+description = "Agente autônomo e parametrizável para operar miniíndice (WIN) na B3 via MetaTrader 5."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    # A biblioteca oficial do MetaTrader 5 só existe para Windows.
+    # No Mac ela não é instalada e o projeto usa dados de arquivos CSV.
+    "MetaTrader5>=5.0.45; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+trader-agent = "trader_agent.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

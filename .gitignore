@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# smart-trader-agent
+config/config.yaml
+data/*
+!data/.gitkeep
