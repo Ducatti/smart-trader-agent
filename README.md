@@ -1,1 +1,65 @@
 # smart-trader-agent
+
+Agente autônomo e parametrizável para operar **miniíndice (WIN)** na B3 através do
+**MetaTrader 5**, escrito em Python.
+
+> ⚠️ Projeto em fase de estudo. Opere **apenas em conta demo** até o agente ter
+> resultados consistentes no simulador. Day trade envolve risco de perdas maiores
+> que o capital investido.
+
+## Roteiro
+
+| Etapa | Objetivo | Status |
+|---|---|---|
+| 1. Corretora e ambiente | Conta demo (Rico + MT5), projeto Python, leitura de cotações e exportação de histórico | **em andamento** |
+| 2. Primeira estratégia | Conceitos básicos, estratégia simples com parâmetros, backtest em dados históricos | a fazer |
+| 3. O agente | Sinal → gestão de risco → execução, configuração e diário detalhado de cada trade | a fazer |
+| 4. Demo + aprendizado | Operar semanas no simulador, relatório semanal de erros, ajustes validados | a fazer |
+
+## Como o projeto se divide entre Mac e Windows
+
+A biblioteca oficial do MetaTrader 5 para Python só funciona no **Windows**. Então:
+
+- **Mac**: você programa, estuda e roda os backtests com arquivos CSV.
+- **Windows** (máquina virtual Parallels/UTM ou VPS na nuvem): roda o terminal MT5 e
+  o agente, que lê cotações e, a partir da etapa 3, envia ordens.
+
+```
+Windows (MT5)                         Mac
+  trader-agent download  ──CSV──▶   trader-agent summary / backtest
+  trader-agent check
+```
+
+## Instalação
+
+O passo a passo completo (conta Rico, MT5, Windows no Mac, Python) está em
+**[docs/setup.md](docs/setup.md)**. Resumo:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # no Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+cp config/config.example.yaml config/config.yaml
+pytest                             # roda os testes
+```
+
+## Comandos
+
+| Comando | Onde | O que faz |
+|---|---|---|
+| `trader-agent check` | Windows | Conecta no MT5, mostra a conta (avisa se for REAL) e a cotação do WIN |
+| `trader-agent download --count 50000` | Windows | Exporta candles para `data/WIN_M5.csv` |
+| `trader-agent summary data/WIN_M5.csv` | Mac ou Windows | Resume o arquivo: período, pregões, amplitude média por dia |
+
+## Estrutura
+
+```
+config/config.example.yaml   parâmetros do agente (ativo, tempo gráfico, limites de risco)
+src/trader_agent/
+  config.py                  leitura e validação da configuração
+  data.py                    formato padrão dos candles e CSV
+  broker/mt5.py              conexão com o MetaTrader 5 (somente leitura nesta etapa)
+  cli.py                     comandos de linha de comando
+tests/                       testes automáticos (rodam no Mac)
+docs/setup.md                guia de instalação
+```

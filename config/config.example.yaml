@@ -1,0 +1,28 @@
+# Configuração do agente. Copie este arquivo para config/config.yaml e ajuste.
+# O config.yaml fica fora do Git (veja .gitignore) porque guarda dados da sua conta.
+
+# Conexão com o MetaTrader 5 (usada apenas no Windows).
+# Deixe login/senha/servidor vazios para usar a conta que já está logada no terminal MT5.
+mt5:
+  terminal_path: ""      # ex.: "C:\\Program Files\\Rico MetaTrader 5\\terminal64.exe"
+  login: null            # número da conta demo
+  password: ""           # prefira a variável de ambiente MT5_PASSWORD
+  server: ""             # ex.: "XPMT5-DEMO" (o nome aparece na tela de login do MT5)
+
+# Ativo operado. "WIN$" é o contrato contínuo do miniíndice (bom para histórico).
+# Para enviar ordens, use o contrato vigente, ex.: "WINZ26" (vencimento dezembro/2026).
+symbol: "WIN$"
+timeframe: "M5"          # M1, M5, M15, M30, H1, D1
+
+# Limites de risco (aplicados pelo agente na etapa 3).
+risk:
+  max_contracts: 1             # contratos por operação
+  max_loss_per_trade_points: 150   # stop máximo por operação, em pontos
+  daily_loss_limit_brl: 100.0  # para de operar no dia ao perder este valor
+  max_trades_per_day: 5
+  trading_start: "09:15"       # horário de Brasília
+  trading_end: "17:00"
+  close_all_at: "17:50"        # zera posições antes do fim do pregão
+
+# Valor de 1 ponto do miniíndice por contrato (R$ 0,20).
+point_value_brl: 0.20
