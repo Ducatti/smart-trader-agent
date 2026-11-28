@@ -12,8 +12,8 @@ Agente autônomo e parametrizável para operar **miniíndice (WIN)** na B3 atrav
 | Etapa | Objetivo | Status |
 |---|---|---|
 | 1. Corretora e ambiente | Conta demo (Clear + MT5), projeto Python, leitura de cotações e exportação de histórico | concluída |
-| 2. Primeira estratégia | Conceitos básicos, estratégia simples com parâmetros, backtest em dados históricos | **em andamento** |
-| 3. O agente | Sinal → gestão de risco → execução, configuração e diário detalhado de cada trade | a fazer |
+| 2. Primeira estratégia | Conceitos básicos, estratégia simples com parâmetros, backtest em dados históricos | concluída (nenhuma vantagem robusta ainda) |
+| 3. O agente | Sinal → gestão de risco → execução, configuração e diário detalhado de cada trade | **em andamento** |
 | 4. Demo + aprendizado | Operar semanas no simulador, relatório semanal de erros, ajustes validados | a fazer |
 
 ## Como o projeto se divide entre Mac e Windows
@@ -50,6 +50,8 @@ pytest                             # roda os testes
 | `trader-agent check` | Windows | Conecta no MT5, mostra a conta (avisa se for REAL) e a cotação do WIN |
 | `trader-agent download --count 50000` | Windows | Exporta candles para `data/WIN_M5.csv` |
 | `trader-agent summary data/WIN_M5.csv` | Mac ou Windows | Resume o arquivo: período, pregões, amplitude média por dia |
+| `trader-agent run` | Windows | Liga o agente na conta demo. Veja [docs/agente.md](docs/agente.md) |
+| `trader-agent run --replay data/WIN_M5.csv` | Mac ou Windows | Roda o agente sobre o histórico, sem MT5 |
 | `trader-agent backtest data/WIN_M5.csv` | Mac ou Windows | Testa a estratégia no histórico com custos, stop e limites de risco. Veja [docs/conceitos.md](docs/conceitos.md) |
 
 ## Estrutura
@@ -61,9 +63,14 @@ src/trader_agent/
   data.py                    formato padrão dos candles e CSV
   strategy/ma_cross.py       estratégia de cruzamento de médias
   backtest.py                simulação candle a candle e métricas
-  broker/mt5.py              conexão com o MetaTrader 5 (somente leitura nesta etapa)
+  agent.py                   o agente: loop, regras de risco e travas de segurança
+  journal.py                 diário de operações (SQLite)
+  features.py                contexto de mercado gravado em cada entrada
+  broker/replay.py           corretora simulada a partir de um CSV
+  broker/mt5.py              conexão com o MetaTrader 5 (ordens só em conta demo)
   cli.py                     comandos de linha de comando
 tests/                       testes automáticos (rodam no Mac)
 docs/setup.md                guia de instalação
 docs/conceitos.md            conceitos básicos e como ler um backtest
+docs/agente.md               como ligar, desligar e acompanhar o agente
 ```

@@ -226,3 +226,6 @@ __marimo__/
 config/config.yaml
 data/*
 !data/.gitkeep
+
+logs/
+PARAR
