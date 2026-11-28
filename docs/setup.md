@@ -83,7 +83,7 @@ trader-agent check
 Saída esperada (valores ilustrativos):
 
 ```
-Conectado: conta 1234567 (DEMO) em XPMT5-DEMO
+Conectado: conta 1234567 (DEMO) em ClearInvestimentos-DEMO
 Saldo: 100,000.00 BRL
 WIN$: último 158250.0  compra 158245.0  venda 158250.0  (2026-12-01 13:30:05 UTC)
 ```

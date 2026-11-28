@@ -7,7 +7,7 @@ mt5:
   terminal_path: ""      # ex.: "C:\\Program Files\\Clear MetaTrader 5\\terminal64.exe"
   login: null            # número da conta demo
   password: ""           # prefira a variável de ambiente MT5_PASSWORD
-  server: ""             # ex.: "XPMT5-DEMO" (o nome aparece na tela de login do MT5)
+  server: ""             # conta demo da Clear: "ClearInvestimentos-DEMO"
 
 # Ativo operado. "WIN$" é o contrato contínuo do miniíndice (bom para histórico).
 # Para enviar ordens, use o contrato vigente, ex.: "WINZ26" (vencimento dezembro/2026).
