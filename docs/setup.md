@@ -3,11 +3,16 @@
 Este guia leva você do zero até o comando `trader-agent check` mostrando a
 cotação do miniíndice na sua conta demo.
 
-## 1. Conta na corretora (Rico)
+## 1. Conta na corretora (Clear)
 
-1. Abra uma conta gratuita na Rico.
-2. Na área do cliente, ative a plataforma **MetaTrader 5**. A Rico oferece uma
-   conta real e uma **conta de testes (demo)**.
+Qualquer corretora brasileira que ofereça o MetaTrader 5 conectado à B3 serve.
+Recomendamos a Clear porque a página dela confirma o MT5 e a conta demo.
+A Rico chegou a ser considerada, mas em novembro de 2026 o MT5 não aparecia na
+lista de plataformas dela.
+
+1. Abra uma conta na Clear.
+2. Na área do cliente, contrate o **MetaTrader 5** com **conta demo**
+   (R$ 9,90/mês segundo o site da Clear em 2026; a conta real é gratuita).
 3. Anote o **número da conta demo**, a **senha** e o **nome do servidor** que
    aparecem na ativação. Você vai precisar deles no passo 4.
 
@@ -33,7 +38,7 @@ Escolha uma das opções:
 
 ## 3. Instalar o MT5 e o Python no Windows
 
-1. Baixe o MetaTrader 5 **pelo site da Rico** (não pelo site da MetaQuotes),
+1. Baixe o MetaTrader 5 **pelo site da corretora** (não pelo site da MetaQuotes),
    assim ele já vem com os servidores da corretora.
 2. Abra o MT5, faça login com a conta demo e confirme que o **WIN$** aparece na
    janela *Observação do Mercado* (Ctrl+M).

@@ -4,7 +4,7 @@
 # Conexão com o MetaTrader 5 (usada apenas no Windows).
 # Deixe login/senha/servidor vazios para usar a conta que já está logada no terminal MT5.
 mt5:
-  terminal_path: ""      # ex.: "C:\\Program Files\\Rico MetaTrader 5\\terminal64.exe"
+  terminal_path: ""      # ex.: "C:\\Program Files\\Clear MetaTrader 5\\terminal64.exe"
   login: null            # número da conta demo
   password: ""           # prefira a variável de ambiente MT5_PASSWORD
   server: ""             # ex.: "XPMT5-DEMO" (o nome aparece na tela de login do MT5)

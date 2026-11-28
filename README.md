@@ -11,7 +11,7 @@ Agente autônomo e parametrizável para operar **miniíndice (WIN)** na B3 atrav
 
 | Etapa | Objetivo | Status |
 |---|---|---|
-| 1. Corretora e ambiente | Conta demo (Rico + MT5), projeto Python, leitura de cotações e exportação de histórico | **em andamento** |
+| 1. Corretora e ambiente | Conta demo (Clear + MT5), projeto Python, leitura de cotações e exportação de histórico | **em andamento** |
 | 2. Primeira estratégia | Conceitos básicos, estratégia simples com parâmetros, backtest em dados históricos | a fazer |
 | 3. O agente | Sinal → gestão de risco → execução, configuração e diário detalhado de cada trade | a fazer |
 | 4. Demo + aprendizado | Operar semanas no simulador, relatório semanal de erros, ajustes validados | a fazer |
@@ -32,7 +32,7 @@ Windows (MT5)                         Mac
 
 ## Instalação
 
-O passo a passo completo (conta Rico, MT5, Windows no Mac, Python) está em
+O passo a passo completo (conta na corretora, MT5, Windows no Mac, Python) está em
 **[docs/setup.md](docs/setup.md)**. Resumo:
 
 ```bash
