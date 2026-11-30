@@ -26,3 +26,18 @@ risk:
 
 # Valor de 1 ponto do miniíndice por contrato (R$ 0,20).
 point_value_brl: 0.20
+
+# Custos usados no backtest (estimativas; confira os valores da sua corretora e da B3).
+costs:
+  per_contract_per_side_brl: 0.30   # emolumentos e taxas por contrato, na entrada e na saída
+  slippage_points: 5                # derrapagem: diferença entre o preço esperado e o executado
+
+# Estratégia (etapa 2). Opções: "ma_cross" (cruzamento de médias)
+# ou "opening_range" (rompimento da faixa de abertura).
+strategy:
+  name: ma_cross
+  fast: 9                  # média rápida, em candles
+  slow: 21                 # média lenta, em candles
+  opening_minutes: 15      # duração da faixa de abertura (opening_range)
+  allow_short: true        # permite operar vendido (apostar na queda)
+  take_profit_points: null # alvo de lucro em pontos; null = sem alvo, sai pelo sinal contrário

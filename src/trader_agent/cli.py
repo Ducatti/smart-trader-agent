@@ -4,6 +4,7 @@ Comandos:
   trader-agent check     -> (Windows) conecta no MT5, mostra a conta e a cotação
   trader-agent download  -> (Windows) exporta candles do MT5 para CSV
   trader-agent summary   -> (Mac ou Windows) resume um CSV de candles
+  trader-agent backtest  -> (Mac ou Windows) testa a estratégia em dados históricos
 """
 
 from __future__ import annotations
@@ -61,6 +62,45 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backtest(args: argparse.Namespace) -> int:
+    from trader_agent.backtest import format_metrics, run_backtest
+    from trader_agent.config import AgentConfig, StrategyConfig
+    from trader_agent.strategy import build_strategy
+
+    cfg = load_config(args.config) if Path(args.config).exists() else AgentConfig()
+    overrides = {k: v for k, v in {"name": args.estrategia, "fast": args.fast, "slow": args.slow,
+                                   "opening_minutes": args.abertura,
+                                   "take_profit_points": args.alvo}.items() if v is not None}
+    if args.so_compra:
+        overrides["allow_short"] = False
+    scfg = StrategyConfig.model_validate({**cfg.strategy.model_dump(), **overrides})
+    if args.stop is not None:
+        cfg.risk.max_loss_per_trade_points = args.stop
+
+    candles = load_candles_csv(args.csv)
+    if args.inicio:
+        candles = candles[candles.index >= args.inicio]
+    if args.fim:
+        candles = candles[candles.index < args.fim]
+    if candles.empty:
+        print("Nenhum candle no período escolhido.", file=sys.stderr)
+        return 1
+
+    strategy = build_strategy(scfg)
+    result = run_backtest(candles, strategy.signals(candles), cfg, scfg.take_profit_points)
+
+    print(f"Estratégia: {strategy.name}" + (" (só compra)" if not scfg.allow_short else ""))
+    print(f"Período: {candles.index[0]:%Y-%m-%d} até {candles.index[-1]:%Y-%m-%d}")
+    alvo = f"{scfg.take_profit_points:.0f} pts" if scfg.take_profit_points else "sem alvo"
+    print(f"Stop: {cfg.risk.max_loss_per_trade_points:.0f} pts | Alvo: {alvo} | "
+          f"Contratos: {cfg.risk.max_contracts} | Stop diário: R$ {cfg.risk.daily_loss_limit_brl:.0f}")
+    print(format_metrics(result.metrics))
+    if args.out:
+        result.trades.to_csv(args.out, index=False)
+        print(f"Operações salvas em {args.out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="trader-agent", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -81,6 +121,22 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("summary", help="resume um CSV de candles (Mac ou Windows)")
     s.add_argument("csv")
     s.set_defaults(func=cmd_summary)
+    b = sub.add_parser("backtest", help="testa a estratégia em dados históricos (Mac ou Windows)")
+    b.add_argument("csv")
+    b.add_argument("--config", default=DEFAULT_CONFIG,
+                   help="se o arquivo não existir, usa os valores padrão")
+    b.add_argument("--estrategia", choices=["ma_cross", "opening_range"],
+                   help="ma_cross (cruzamento de médias) ou opening_range (rompimento da abertura)")
+    b.add_argument("--abertura", type=int, help="minutos da faixa de abertura (opening_range)")
+    b.add_argument("--fast", type=int, help="período da média rápida")
+    b.add_argument("--slow", type=int, help="período da média lenta")
+    b.add_argument("--stop", type=float, help="stop por operação, em pontos")
+    b.add_argument("--alvo", type=float, help="alvo de lucro, em pontos")
+    b.add_argument("--so-compra", action="store_true", help="não opera vendido")
+    b.add_argument("--inicio", help="data inicial, ex.: 2025-06-01")
+    b.add_argument("--fim", help="data final (exclusiva), ex.: 2026-01-01")
+    b.add_argument("--out", help="salva as operações neste CSV")
+    b.set_defaults(func=cmd_backtest)
     return p
 
 
