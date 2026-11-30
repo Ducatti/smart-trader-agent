@@ -72,6 +72,7 @@ class StrategyConfig(BaseModel):
 class AgentConfig(BaseModel):
     mt5: MT5Config = MT5Config()
     symbol: str = "WIN$"
+    trade_symbol: str = ""   # contrato vigente usado pelo agente, ex.: "WINZ26"
     timeframe: Timeframe = "M5"
     risk: RiskConfig = RiskConfig()
     point_value_brl: float = Field(0.20, gt=0)

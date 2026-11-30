@@ -12,6 +12,9 @@ mt5:
 # Ativo operado. "WIN$" é o contrato contínuo do miniíndice (bom para histórico).
 # Para enviar ordens, use o contrato vigente, ex.: "WINZ26" (vencimento dezembro/2026).
 symbol: "WIN$"
+# Contrato que o AGENTE opera (etapa 3). Troque a cada vencimento (meses pares):
+# WINZ26 vence em dezembro/2026, depois vem o WING27 (fevereiro/2027).
+trade_symbol: "WINZ26"
 timeframe: "M5"          # M1, M5, M15, M30, H1, D1
 
 # Limites de risco (aplicados pelo agente na etapa 3).
