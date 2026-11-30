@@ -140,3 +140,38 @@ def test_journal_context_is_json(tmp_path):
     assert json.loads(raw[0]) == {"hora": 10}
     assert raw[1] == 100 * 0.2 - 0.6
     assert j.day_stats("2026-11-27", "demo") == (100 * 0.2 - 0.6, 1)
+
+
+def test_mt5_comment_is_ascii_and_short():
+    from trader_agent.broker.mt5 import safe_comment
+
+    c = safe_comment("agente: Cruzamento de médias 9/21")
+    assert c.isascii() and len(c) <= 25
+    assert c.startswith("agente Cruzamento de med")
+
+
+def test_repeated_order_errors_stop_the_agent(tmp_path, monkeypatch):
+    from trader_agent import agent as agent_mod
+
+    candles = make_day([100.0] * 30)
+    strat = FixedSignal(candles.index, [0, 1] * 15)  # sinal muda a cada candle
+    agent, journal = make_agent(tmp_path, candles, strat)
+    broker = agent.broker
+
+    def fail(*a, **k):
+        raise RuntimeError("Invalid comment")
+
+    broker.open_position = fail
+    orig_step = agent.step
+
+    def step_and_advance():
+        r = orig_step()
+        broker.advance()
+        return r
+
+    agent.step = step_and_advance
+    monkeypatch.setattr(agent_mod.systime, "sleep", lambda s: None)
+    monkeypatch.chdir(tmp_path)
+    agent_mod.run_live(agent, poll_seconds=0, max_errors=3)
+    msgs = [m for (m,) in journal.db.execute("SELECT message FROM events")]
+    assert any("Encerrando" in m for m in msgs)

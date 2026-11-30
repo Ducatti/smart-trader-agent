@@ -102,7 +102,8 @@ class Agent:
         return True, ""
 
     # ------------------------------------------------------------------- loop
-    def step(self) -> None:
+    def step(self) -> bool:
+        """Uma volta do loop. Retorna True quando processou um candle novo."""
         risk = self.cfg.risk
         now = self.broker.now()
         self._sync_with_broker(now)
@@ -112,7 +113,7 @@ class Agent:
 
         candles = self.broker.candles(self.symbol, self.cfg.timeframe, LOOKBACK)
         if candles.empty or candles.index[-1] == self.last_candle:
-            return
+            return False
         self.last_candle = candles.index[-1]
         signal = int(self.strategy.signals(candles).iloc[-1])
         self.last_signal = signal
@@ -137,6 +138,7 @@ class Agent:
                 self._open(signal, candles, now)
             elif signal != 0 and why not in ("aguardando o sinal mudar", "sem sinal"):
                 log.debug("Entrada bloqueada: %s", why)
+        return True
 
     def _open(self, side: int, candles, now) -> None:
         risk, tp = self.cfg.risk, self.cfg.strategy.take_profit_points
@@ -169,8 +171,8 @@ def run_live(agent: Agent, poll_seconds: float = 5.0, max_errors: int = 10) -> N
     try:
         while not STOP_FILE.exists():
             try:
-                agent.step()
-                errors = 0
+                if agent.step():
+                    errors = 0  # só zera depois de processar um candle inteiro sem erro
             except Exception as e:  # rede, MT5 fechado etc.
                 errors += 1
                 agent._event("error", f"Erro ({errors}/{max_errors}): {e}")
