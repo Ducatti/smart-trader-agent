@@ -52,6 +52,16 @@ def _server_time(epoch: float) -> datetime:
     return datetime.fromtimestamp(epoch, tz=timezone.utc).replace(tzinfo=None)
 
 
+def safe_comment(text: str, max_len: int = 25) -> str:
+    """O MT5 só aceita comentários curtos e sem acentos/símbolos especiais."""
+    import re
+    import unicodedata
+
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    ascii_text = re.sub(r"[^A-Za-z0-9 _./-]", "", ascii_text)
+    return ascii_text.strip()[:max_len]
+
+
 MAGIC = 20261128  # identifica as ordens enviadas por este agente
 
 
@@ -198,7 +208,7 @@ class MT5Client:
             "tp": self._round_price(symbol, price + tp_points * side) if tp_points else 0.0,
             "deviation": 20,
             "magic": MAGIC,
-            "comment": comment[:31],
+            "comment": safe_comment(comment),
             "type_time": mt5.ORDER_TIME_DAY,
             "type_filling": self._filling(symbol),
         }
@@ -219,7 +229,7 @@ class MT5Client:
             "price": tick.bid if pos.side > 0 else tick.ask,
             "deviation": 20,
             "magic": MAGIC,
-            "comment": comment[:31],
+            "comment": safe_comment(comment),
             "type_time": mt5.ORDER_TIME_DAY,
             "type_filling": self._filling(symbol),
         }
