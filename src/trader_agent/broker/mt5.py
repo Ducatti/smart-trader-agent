@@ -111,7 +111,9 @@ class MT5Client:
             raise MT5Error(f"Sem cotação para {symbol}: {mt5.last_error()}")
         return Quote(
             symbol=symbol,
-            time=datetime.fromtimestamp(tick.time, tz=timezone.utc),
+            # O MT5 entrega o horário no fuso do servidor da corretora (não em UTC),
+            # por isso convertemos sem aplicar fuso local.
+            time=datetime.fromtimestamp(tick.time, tz=timezone.utc).replace(tzinfo=None),
             bid=tick.bid,
             ask=tick.ask,
             last=tick.last,

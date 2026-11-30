@@ -30,7 +30,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         if not acc.is_demo:
             print("ATENÇÃO: esta é uma conta REAL. Nesta fase use apenas a conta demo.")
         q = client.quote(cfg.symbol)
-        print(f"{q.symbol}: último {q.last}  compra {q.bid}  venda {q.ask}  ({q.time:%Y-%m-%d %H:%M:%S} UTC)")
+        print(f"{q.symbol}: último {q.last}  compra {q.bid}  venda {q.ask}  ({q.time:%Y-%m-%d %H:%M:%S}, horário do servidor)")
+        if q.bid == 0 and q.ask == 0:
+            print("Compra/venda zeradas: o mercado está fechado agora. Isso é normal fora do pregão.")
     return 0
 
 

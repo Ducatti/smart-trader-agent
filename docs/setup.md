@@ -85,7 +85,7 @@ Saída esperada (valores ilustrativos):
 ```
 Conectado: conta 1234567 (DEMO) em ClearInvestimentos-DEMO
 Saldo: 100,000.00 BRL
-WIN$: último 158250.0  compra 158245.0  venda 158250.0  (2026-12-01 13:30:05 UTC)
+WIN$: último 158250.0  compra 158245.0  venda 158250.0  (2026-12-01 10:30:05, horário do servidor)
 ```
 
 Se aparecer **REAL** no lugar de **DEMO**, pare e troque para a conta demo no MT5.
