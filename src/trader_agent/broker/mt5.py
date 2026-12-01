@@ -167,6 +167,11 @@ class MT5Client:
         return Position(ticket=p.ticket, side=side, volume=int(p.volume),
                         price=p.price_open, sl=p.sl, tp=p.tp)
 
+    def algo_trading_enabled(self) -> bool:
+        """Botão "Algo Trading" do MT5 ligado (sem ele toda ordem é recusada, código 10027)."""
+        info = _require_mt5().terminal_info()
+        return bool(info and info.trade_allowed)
+
     def _require_demo(self) -> None:
         if not self.account().is_demo:
             raise MT5Error("Conta REAL detectada. Nesta fase o agente só envia ordens em conta DEMO.")

@@ -117,6 +117,7 @@ class Agent:
         self.last_candle = candles.index[-1]
         signal = int(self.strategy.signals(candles).iloc[-1])
         self.last_signal = signal
+        self._log_candle(candles, signal)
 
         if not self.started:
             self.started = True
@@ -139,6 +140,19 @@ class Agent:
             elif signal != 0 and why not in ("aguardando o sinal mudar", "sem sinal"):
                 log.debug("Entrada bloqueada: %s", why)
         return True
+
+    def _log_candle(self, candles, signal: int) -> None:
+        """Mostra, a cada candle fechado, o sinal e os indicadores que o geraram."""
+        nome = {1: "COMPRA (+1)", -1: "VENDA (-1)", 0: "FORA (0)"}[signal]
+        detalhes = ""
+        if hasattr(self.strategy, "indicators"):
+            last = self.strategy.indicators(candles).iloc[-1]
+            partes = [f"{k} {v:.0f}" for k, v in last.items()
+                      if isinstance(v, (int, float)) and v == v]
+            detalhes = " | " + ", ".join(partes) if partes else ""
+        espera = " | aguardando o sinal mudar" if self.wait_signal is not None else ""
+        log.info("Candle %s fechou a %.0f | sinal %s%s%s", f"{candles.index[-1]:%H:%M}",
+                 candles["close"].iloc[-1], nome, detalhes, espera)
 
     def _open(self, side: int, candles, now) -> None:
         risk, tp = self.cfg.risk, self.cfg.strategy.take_profit_points

@@ -31,15 +31,16 @@ class MACrossStrategy:
         close = candles["close"]
         return pd.DataFrame(
             {
-                "ma_fast": close.rolling(self.fast).mean(),
-                "ma_slow": close.rolling(self.slow).mean(),
+                f"media{self.fast}": close.rolling(self.fast).mean(),
+                f"media{self.slow}": close.rolling(self.slow).mean(),
             }
         )
 
     def signals(self, candles: pd.DataFrame) -> pd.Series:
         ind = self.indicators(candles)
         signal = pd.Series(0, index=candles.index, dtype=int)
-        signal[ind["ma_fast"] > ind["ma_slow"]] = 1
-        signal[ind["ma_fast"] < ind["ma_slow"]] = -1 if self.allow_short else 0
-        signal[ind["ma_slow"].isna()] = 0  # sem histórico suficiente ainda
+        fast, slow = ind.iloc[:, 0], ind.iloc[:, 1]
+        signal[fast > slow] = 1
+        signal[fast < slow] = -1 if self.allow_short else 0
+        signal[slow.isna()] = 0  # sem histórico suficiente ainda
         return signal
