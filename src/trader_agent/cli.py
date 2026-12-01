@@ -7,6 +7,7 @@ Comandos:
   trader-agent backtest  -> (Mac ou Windows) testa a estratégia em dados históricos
   trader-agent run       -> (Windows) roda o agente na conta demo do MT5
   trader-agent run --replay CSV -> (Mac ou Windows) roda o agente sobre um histórico
+  trader-agent relatorio -> (Mac ou Windows) analisa o diário: resultados, perdas e hipóteses
 """
 
 from __future__ import annotations
@@ -201,6 +202,32 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_relatorio(args: argparse.Namespace) -> int:
+    from trader_agent.journal import Journal
+    from trader_agent.report import build_report, select_period
+
+    if not Path(args.diario).exists():
+        print(f"Diário não encontrado: {args.diario}", file=sys.stderr)
+        return 1
+    j = Journal(args.diario)
+    all_trades = j.trades(mode=args.modo, run_id=args.execucao)
+    if all_trades.empty:
+        print(f"O diário {args.diario} não tem operações no modo '{args.modo}'.")
+        j.close()
+        return 0
+    trades, inicio, fim = select_period(all_trades, args.inicio, args.fim, args.dias)
+    events = j.events(inicio=inicio, fim=fim) if args.modo == "demo" else None
+    j.close()
+    text = build_report(trades, events, inicio, fim, args.modo)
+    print(text)
+    out = Path(args.out) if args.out else Path("relatorios") / (
+        f"relatorio-{args.modo}-{inicio:%Y%m%d}-{fim - __import__('datetime').timedelta(days=1):%Y%m%d}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(f"Relatório salvo em {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="trader-agent", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -248,6 +275,16 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--intervalo", type=float, default=5.0, help="segundos entre verificações")
     r.add_argument("--detalhes", action="store_true", help="(replay) mostra cada entrada e saída")
     r.set_defaults(func=cmd_run)
+
+    w = sub.add_parser("relatorio", help="analisa o diário: resultados, perdas e hipóteses")
+    w.add_argument("--diario", default="data/diario.db")
+    w.add_argument("--modo", default="demo", choices=["demo", "backtest", "replay"])
+    w.add_argument("--execucao", help="(backtest) id da execução, ex.: bt-20261201-101500")
+    w.add_argument("--dias", type=int, default=7, help="tamanho do período em dias (padrão: 7)")
+    w.add_argument("--inicio", help="data inicial, ex.: 2026-12-01")
+    w.add_argument("--fim", help="data final (exclusiva)")
+    w.add_argument("--out", help="arquivo de saída (padrão: relatorios/relatorio-<modo>-<período>.md)")
+    w.set_defaults(func=cmd_relatorio)
     return p
 
 
