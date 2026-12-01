@@ -181,6 +181,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         if not acc.is_demo:
             print("Conta REAL detectada. Nesta fase o agente só roda em conta DEMO.", file=sys.stderr)
             return 1
+        if not client.algo_trading_enabled():
+            print("O botão \"Algo Trading\" do MT5 está desligado: as ordens seriam recusadas "
+                  "(código 10027). Clique nele na barra de ferramentas do MT5 (fica verde) "
+                  "e rode de novo.", file=sys.stderr)
+            return 1
         days = client.days_to_expiration(symbol)
         if days is not None and days <= 0:
             print(f"O contrato {symbol} já venceu. Atualize o trade_symbol.", file=sys.stderr)
