@@ -130,6 +130,17 @@ class Journal:
         ctx = pd.json_normalize(df["context"].map(json.loads))
         return pd.concat([df.drop(columns="context"), ctx.set_index(df.index)], axis=1)
 
+    def events(self, levels=("WARNING", "ERROR"), inicio=None, fim=None) -> pd.DataFrame:
+        marks = ",".join("?" * len(levels))
+        q, args = f"SELECT time, level, message FROM events WHERE level IN ({marks})", list(levels)
+        if inicio is not None:
+            q += " AND time >= ?"
+            args.append(_ts(inicio))
+        if fim is not None:
+            q += " AND time < ?"
+            args.append(_ts(fim))
+        return pd.read_sql_query(q, self.db, params=args)
+
     # --- backtest --------------------------------------------------------------
     def save_backtest(self, trades: pd.DataFrame, candles: pd.DataFrame, *, strategy: str,
                       symbol: str, run_id: str) -> int:

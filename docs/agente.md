@@ -87,3 +87,39 @@ O contexto gravado em cada entrada: hora, minutos desde a abertura, gap de
 abertura, amplitude e variação do dia até ali, posição do preço na amplitude
 do dia, volatilidade (ATR 14), distância e inclinação da média de 20, variação
 dos últimos 30 minutos e volume relativo.
+
+## O relatório (etapa 4: aprender com as operações)
+
+```powershell
+trader-agent relatorio
+```
+
+Mostra os últimos 7 dias da conta demo e salva uma cópia em `relatorios/`.
+Rode toda sexta depois do fechamento. O que ele traz:
+
+- **Resumo**: resultado, taxa de acerto, fator de lucro, ganho e perda médios.
+- **Por dia, por motivo de saída, compra x venda e por hora da entrada.**
+- **As maiores perdas**, uma a uma, com o contexto de mercado na entrada.
+- **Stop x volatilidade**: compara o stop com o ATR (o quanto um candle
+  costuma andar) e conta quantos stops saíram em até 5 minutos.
+- **Hipóteses**: faixas de contexto onde as perdas se concentram (por exemplo,
+  "entradas nos primeiros 40 minutos perdem mais"). Só aparece com 30 ou mais
+  operações, porque com menos qualquer padrão é coincidência.
+- **Avisos e erros** que o agente registrou.
+
+Opções úteis:
+
+```powershell
+trader-agent relatorio --dias 30                      # período maior
+trader-agent relatorio --inicio 2026-12-01 --fim 2026-12-06
+trader-agent relatorio --modo backtest --inicio 2025-01-01   # analisa um backtest gravado com --diario
+```
+
+**O relatório não muda o agente.** Ele levanta hipóteses. O caminho de uma
+hipótese até virar regra é:
+
+1. O relatório aponta um padrão.
+2. Você testa a mudança no `backtest`, em um período **diferente** do que
+   gerou a hipótese.
+3. Se melhorar lá também, e os parâmetros vizinhos também funcionarem, você
+   aprova e a regra entra no agente.
