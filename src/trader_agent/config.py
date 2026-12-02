@@ -69,6 +69,21 @@ class StrategyConfig(BaseModel):
         return self
 
 
+class ShadowConfig(BaseModel):
+    """Estratégia "sombra": roda junto com a principal, mas só simula as operações.
+
+    O que não for informado aqui é herdado da configuração principal.
+    """
+
+    name: str = Field(pattern=r"^[A-Za-z0-9_-]+$")
+    strategy: StrategyConfig = StrategyConfig()
+    symbol: str | None = None          # série de histórico, ex.: "WDO$"
+    trade_symbol: str | None = None    # contrato vigente, ex.: "WDOF27"
+    point_value_brl: float | None = Field(None, gt=0)
+    risk: dict = {}                    # só os campos que mudam, ex.: {max_loss_per_trade_points: 500}
+    costs: dict = {}
+
+
 class AgentConfig(BaseModel):
     mt5: MT5Config = MT5Config()
     symbol: str = "WIN$"
@@ -78,6 +93,38 @@ class AgentConfig(BaseModel):
     point_value_brl: float = Field(0.20, gt=0)
     costs: CostsConfig = CostsConfig()
     strategy: StrategyConfig = StrategyConfig()
+    shadows: list[ShadowConfig] = []
+
+    @model_validator(mode="after")
+    def _check_shadows(self) -> "AgentConfig":
+        names = [s.name for s in self.shadows]
+        if len(names) != len(set(names)):
+            raise ValueError("Cada estratégia sombra precisa de um `name` diferente")
+        for s in self.shadows:
+            if s.symbol and s.symbol != self.symbol and not s.trade_symbol:
+                raise ValueError(f"A sombra '{s.name}' usa outro ativo ({s.symbol}): informe também "
+                                 "o `trade_symbol` dela (contrato vigente, ex.: WDOF27)")
+            self.for_shadow(s)   # valida os ajustes de risco e custos
+        return self
+
+    def for_shadow(self, shadow: ShadowConfig) -> "AgentConfig":
+        """Configuração completa de uma sombra: a principal com os ajustes dela por cima."""
+        return AgentConfig.model_construct(
+            mt5=self.mt5,
+            symbol=shadow.symbol or self.symbol,
+            trade_symbol=shadow.trade_symbol or self.trade_symbol,
+            timeframe=self.timeframe,
+            risk=RiskConfig.model_validate({**self.risk.model_dump(), **shadow.risk}),
+            point_value_brl=shadow.point_value_brl or self.point_value_brl,
+            costs=CostsConfig.model_validate({**self.costs.model_dump(), **shadow.costs}),
+            strategy=shadow.strategy,
+            shadows=[],
+        )
+
+
+def shadow_mode(name: str) -> str:
+    """Nome do modo no diário para as operações de uma sombra."""
+    return f"sombra-{name}"
 
 
 def load_config(path: str | Path) -> AgentConfig:

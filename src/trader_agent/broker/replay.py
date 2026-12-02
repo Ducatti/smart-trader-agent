@@ -63,6 +63,9 @@ class ReplayBroker:
     def candles(self, symbol: str, timeframe: str, count: int) -> pd.DataFrame:
         return self.df.iloc[max(0, self.i - count):self.i]
 
+    def price(self, symbol: str, side: int) -> float:
+        return float(self.df["open"].iloc[self.i])
+
     def position(self, symbol: str) -> Position | None:
         return self._pos
 

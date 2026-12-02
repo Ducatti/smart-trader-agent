@@ -5,6 +5,8 @@ O agente fala só com esta interface. Existem duas implementações:
 - `MT5Client` (broker/mt5.py): MetaTrader 5 de verdade, conta demo.
 - `ReplayBroker` (broker/replay.py): "replay" de um CSV histórico, candle a
   candle. Serve para ver o agente funcionando no Mac e para os testes.
+- `PaperBroker` (broker/paper.py): preços de outra corretora, ordens simuladas.
+  É o que as estratégias "sombra" usam.
 """
 
 from __future__ import annotations
@@ -60,6 +62,9 @@ class Broker(Protocol):
 
     def candles(self, symbol: str, timeframe: str, count: int) -> pd.DataFrame:
         """Últimos `count` candles JÁ FECHADOS (sem o candle em formação)."""
+
+    def price(self, symbol: str, side: int) -> float:
+        """Preço atual para comprar (side=+1, ask) ou vender (side=-1, bid)."""
 
     def position(self, symbol: str) -> Position | None: ...
 

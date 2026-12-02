@@ -54,6 +54,7 @@ pytest                             # roda os testes
 | `trader-agent run --replay data/WIN_M5.csv` | Mac ou Windows | Roda o agente sobre o histórico, sem MT5 |
 | `trader-agent backtest data/WIN_M5.csv` | Mac ou Windows | Testa a estratégia no histórico com custos, stop e limites de risco. Veja [docs/conceitos.md](docs/conceitos.md) |
 | `trader-agent relatorio` | Mac ou Windows | Analisa o diário: resultados da semana, maiores perdas e hipóteses. Veja [docs/agente.md](docs/agente.md) |
+| `trader-agent relatorio --comparar` | Mac ou Windows | Compara a estratégia principal com as estratégias sombra (simuladas ao vivo, inclusive mini-dólar) |
 
 ## Estrutura
 
