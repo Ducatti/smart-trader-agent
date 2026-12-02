@@ -158,6 +158,15 @@ class MT5Client:
             raise MT5Error(f"Não foi possível ler o horário do servidor: {mt5.last_error()}")
         return _server_time(tick.time)
 
+    def price(self, symbol: str, side: int) -> float:
+        """Preço para comprar (ask) ou vender (bid); usa o último negócio se não houver oferta."""
+        q = self.quote(symbol)
+        px = q.ask if side > 0 else q.bid
+        px = px or q.last
+        if not px:
+            raise MT5Error(f"Sem preço para {symbol} agora")
+        return px
+
     def position(self, symbol: str) -> Position | None:
         positions = _require_mt5().positions_get(symbol=symbol)
         if not positions:

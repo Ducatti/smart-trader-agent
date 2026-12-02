@@ -123,3 +123,72 @@ hipótese até virar regra é:
    gerou a hipótese.
 3. Se melhorar lá também, e os parâmetros vizinhos também funcionarem, você
    aprova e a regra entra no agente.
+
+## Várias estratégias ao mesmo tempo: as "sombras"
+
+A conta demo guarda **uma posição por ativo**, então só uma estratégia pode
+enviar ordens de verdade no mini-índice. Para testar outras ideias ao mesmo
+tempo, use estratégias **sombra**: elas rodam junto com a principal, recebem
+os mesmos preços ao vivo, mas só **simulam** as operações. Nenhuma ordem
+delas chega ao MT5.
+
+Configure no `config/config.yaml` (há um exemplo comentado no
+`config.example.yaml`):
+
+```yaml
+shadows:
+  - name: medias-20-50
+    strategy: {name: ma_cross, fast: 20, slow: 50}
+    risk: {max_loss_per_trade_points: 500}
+  - name: dolar-9-21
+    symbol: "WDO$"
+    trade_symbol: "WDOF27"
+    point_value_brl: 10
+    strategy: {name: ma_cross, fast: 9, slow: 21}
+    risk: {max_loss_per_trade_points: 6}
+    costs: {slippage_points: 0.5}
+```
+
+Cada sombra herda da configuração principal tudo o que ela não informar
+(horários, stop diário, limite de operações etc.).
+
+Ao rodar `trader-agent run`, as sombras aparecem na partida e no log com o
+nome entre colchetes, por exemplo `[medias-20-50] ENTRADA COMPRA ...`. Um erro
+numa sombra nunca para o agente principal: depois de 10 erros seguidos, só
+aquela sombra é desligada.
+
+Para comparar:
+
+```powershell
+trader-agent relatorio --comparar              # todas lado a lado, últimos 7 dias
+trader-agent relatorio --modo sombra-medias-20-50   # relatório completo de uma sombra
+```
+
+Limitações das sombras:
+
+- O preço de execução é uma estimativa (preço atual mais a derrapagem do
+  config). O resultado real costuma ser um pouco pior.
+- A posição simulada vive na memória. Se você reiniciar o agente com uma
+  operação sombra aberta, ela é encerrada no diário como "desconhecido", sem
+  resultado.
+
+### Mini-dólar (WDO)
+
+O mini-dólar entra como sombra, com ativo e valores próprios:
+
+- 1 ponto = R$ 10 por contrato, e o preço anda de 0,5 em 0,5 ponto. Um stop de
+  6 pontos equivale a R$ 60.
+- O contrato vence **todo mês** (no mini-índice é a cada dois meses). Em
+  dezembro de 2026 o contrato negociado é o `WDOF27`. Confira o nome na janela
+  "Observação do Mercado" do MT5 e troque no começo de cada mês.
+
+Antes de ligar a sombra, baixe o histórico e rode o backtest com os valores
+dela:
+
+```powershell
+trader-agent download --symbol "WDO$"
+trader-agent backtest data/WDO_M5.csv --sombra dolar-9-21
+```
+
+O replay (`run --replay`) roda as sombras do mesmo ativo do CSV e ignora as
+de outro ativo.
