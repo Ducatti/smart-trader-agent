@@ -44,3 +44,26 @@ strategy:
   opening_minutes: 15      # duração da faixa de abertura (opening_range)
   allow_short: true        # permite operar vendido (apostar na queda)
   take_profit_points: null # alvo de lucro em pontos; null = sem alvo, sai pelo sinal contrário
+
+# Estratégias "sombra" (opcional): rodam junto com a principal, com os mesmos
+# preços ao vivo, mas só SIMULAM as operações. Nenhuma ordem é enviada.
+# Servem para comparar ideias sem arriscar nem a conta demo.
+# O que não for informado numa sombra é herdado da configuração acima.
+# Compare com: trader-agent relatorio --comparar
+shadows: []
+# Exemplo (apague o "[]" acima e tire os "#"):
+# shadows:
+#   - name: medias-20-50              # nome curto, sem espaços
+#     strategy: {name: ma_cross, fast: 20, slow: 50}
+#     risk: {max_loss_per_trade_points: 500}
+#   - name: abertura-30
+#     strategy: {name: opening_range, opening_minutes: 30, take_profit_points: 600}
+#     risk: {max_loss_per_trade_points: 800}
+#   - name: dolar-9-21                # mini-dólar: 1 ponto = R$ 10, tick de 0,5 ponto
+#     symbol: "WDO$"
+#     trade_symbol: "WDOF27"          # vence todo mês: F=jan, G=fev, H=mar, J=abr, K=mai, M=jun,
+#                                     # N=jul, Q=ago, U=set, V=out, X=nov, Z=dez
+#     point_value_brl: 10
+#     strategy: {name: ma_cross, fast: 9, slow: 21}
+#     risk: {max_loss_per_trade_points: 6}
+#     costs: {slippage_points: 0.5}

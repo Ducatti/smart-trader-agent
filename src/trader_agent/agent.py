@@ -37,11 +37,22 @@ STOP_FILE = Path("PARAR")
 LOOKBACK = 300  # candles usados para calcular sinais e contexto
 
 
+def _px(v: float) -> str:
+    """Preço sem casas inúteis: 177595 (índice) ou 5432.5 (dólar)."""
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def _pts(v: float) -> str:
+    return f"{v:+.1f}".rstrip("0").rstrip(".")
+
+
 class Agent:
     def __init__(self, cfg: AgentConfig, broker: Broker, journal: Journal, strategy,
-                 symbol: str, mode: str = "demo"):
+                 symbol: str, mode: str = "demo", label: str = "", log_candles: bool = True):
         self.cfg, self.broker, self.journal, self.strategy = cfg, broker, journal, strategy
         self.symbol, self.mode = symbol, mode
+        self.label = f"[{label}] " if label else ""   # identifica as sombras no log
+        self.log_candles = log_candles
         self.last_candle = None
         self.last_signal = 0
         self.wait_signal: int | None = None
@@ -49,6 +60,7 @@ class Agent:
 
     # ------------------------------------------------------------------ utils
     def _event(self, level: str, msg: str, when=None) -> None:
+        msg = self.label + msg
         getattr(log, level)(msg)
         self.journal.log(level.upper(), msg, when)
 
@@ -60,10 +72,10 @@ class Agent:
                 trade["id"], exit_time=fill.time, exit_price=fill.price, reason=reason,
                 point_value_brl=self.cfg.point_value_brl,
                 cost_per_side_brl=self.cfg.costs.per_contract_per_side_brl)
-            self._event("info", f"SAÍDA ({reason}) a {fill.price:.0f}: "
-                                f"{res['points']:+.0f} pts, R$ {res['pnl_brl']:+.2f}", when)
+            self._event("info", f"SAÍDA ({reason}) a {_px(fill.price)}: "
+                                f"{_pts(res['points'])} pts, R$ {res['pnl_brl']:+.2f}", when)
         else:
-            self._event("info", f"SAÍDA ({reason}) a {fill.price:.0f}", when)
+            self._event("info", f"SAÍDA ({reason}) a {_px(fill.price)}", when)
         if reason != "sinal":
             self.wait_signal = self.last_signal
 
@@ -79,8 +91,8 @@ class Agent:
                 trade["id"], exit_time=info.time if info else now, exit_price=price,
                 reason=reason, point_value_brl=self.cfg.point_value_brl,
                 cost_per_side_brl=self.cfg.costs.per_contract_per_side_brl)
-            self._event("info", f"SAÍDA ({reason}, pela corretora) a {price:.0f}: "
-                                f"{res['points']:+.0f} pts, R$ {res['pnl_brl']:+.2f}", now)
+            self._event("info", f"SAÍDA ({reason}, pela corretora) a {_px(price)}: "
+                                f"{_pts(res['points'])} pts, R$ {res['pnl_brl']:+.2f}", now)
             self.wait_signal = self.last_signal
         elif pos and not trade:
             self._event("warning", "Há uma posição aberta que não foi o agente que abriu. "
@@ -143,6 +155,8 @@ class Agent:
 
     def _log_candle(self, candles, signal: int) -> None:
         """Mostra, a cada candle fechado, o sinal e os indicadores que o geraram."""
+        if not self.log_candles:
+            return
         nome = {1: "COMPRA (+1)", -1: "VENDA (-1)", 0: "FORA (0)"}[signal]
         detalhes = ""
         if hasattr(self.strategy, "indicators"):
@@ -169,18 +183,26 @@ class Agent:
             stop_price=stop, target_price=target, ticket=ticket,
             context=features_at(candles, candles.index[-1]))
         lado = "COMPRA" if side > 0 else "VENDA"
-        alvo = f", alvo {target:.0f}" if target else ""
-        self._event("info", f"ENTRADA {lado} {risk.max_contracts}x a {fill.price:.0f} "
-                            f"(stop {stop:.0f}{alvo})", now)
+        alvo = f", alvo {_px(target)}" if target else ""
+        self._event("info", f"ENTRADA {lado} {risk.max_contracts}x a {_px(fill.price)} "
+                            f"(stop {_px(stop)}{alvo})", now)
 
     def shutdown(self, reason: str) -> None:
         if self.broker.position(self.symbol):
             self._close(reason, self.broker.now())
 
 
-def run_live(agent: Agent, poll_seconds: float = 5.0, max_errors: int = 10) -> None:
-    """Roda até o arquivo PARAR aparecer ou até Ctrl+C."""
+def run_live(agent: Agent, poll_seconds: float = 5.0, max_errors: int = 10,
+             shadows: list[Agent] | None = None) -> None:
+    """Roda até o arquivo PARAR aparecer ou até Ctrl+C.
+
+    `shadows` são agentes de estratégias sombra (ordens simuladas). Um erro numa
+    sombra nunca derruba o agente principal: depois de `max_errors` erros
+    seguidos, só aquela sombra é desligada.
+    """
     errors = 0
+    shadows = list(shadows or [])
+    shadow_errors = {id(s): 0 for s in shadows}
     log.info("Agente rodando. Para parar: Ctrl+C ou crie um arquivo chamado PARAR nesta pasta.")
     try:
         while not STOP_FILE.exists():
@@ -193,11 +215,28 @@ def run_live(agent: Agent, poll_seconds: float = 5.0, max_errors: int = 10) -> N
                 if errors >= max_errors:
                     agent._event("error", "Muitos erros seguidos. Encerrando o agente.")
                     break
+            for sh in list(shadows):
+                try:
+                    if sh.step():
+                        shadow_errors[id(sh)] = 0
+                except Exception as e:
+                    shadow_errors[id(sh)] += 1
+                    n = shadow_errors[id(sh)]
+                    sh._event("warning", f"Erro na sombra ({n}/{max_errors}): {e}")
+                    if n >= max_errors:
+                        sh._event("warning", "Muitos erros seguidos. Esta sombra foi desligada; "
+                                             "o agente principal continua.")
+                        shadows.remove(sh)
             systime.sleep(poll_seconds)
     except KeyboardInterrupt:
         pass
     finally:
         try:
+            for sh in shadows:
+                try:
+                    sh.shutdown("agente parado")
+                except Exception as e:
+                    sh._event("warning", f"Não foi possível encerrar a sombra: {e}")
             agent.shutdown("agente parado")
         finally:
             if STOP_FILE.exists():
@@ -205,11 +244,16 @@ def run_live(agent: Agent, poll_seconds: float = 5.0, max_errors: int = 10) -> N
             log.info("Agente encerrado.")
 
 
-def run_replay(agent: Agent) -> None:
-    """Roda o agente sobre um ReplayBroker até acabar o histórico."""
+def run_replay(agent: Agent, shadows: list[Agent] | None = None) -> None:
+    """Roda o agente (e as sombras, se houver) sobre um ReplayBroker até acabar o histórico."""
     broker = agent.broker
+    shadows = shadows or []
     while not broker.finished:
         agent.step()
+        for sh in shadows:
+            sh.step()
         broker.advance()
     broker.i = len(broker.df) - 1
+    for sh in shadows:
+        sh.shutdown("fim do replay")
     agent.shutdown("fim do replay")

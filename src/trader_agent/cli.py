@@ -71,6 +71,12 @@ def cmd_backtest(args: argparse.Namespace) -> int:
     from trader_agent.strategy import build_strategy
 
     cfg = load_config(args.config) if Path(args.config).exists() else AgentConfig()
+    if args.sombra:
+        found = [s for s in cfg.shadows if s.name == args.sombra]
+        if not found:
+            print(f"Não existe sombra chamada '{args.sombra}' no config.", file=sys.stderr)
+            return 1
+        cfg = cfg.for_shadow(found[0])   # usa ativo, risco, custos e estratégia da sombra
     overrides = {k: v for k, v in {"name": args.estrategia, "fast": args.fast, "slow": args.slow,
                                    "opening_minutes": args.abertura,
                                    "take_profit_points": args.alvo}.items() if v is not None}
@@ -130,7 +136,8 @@ def _setup_logging() -> None:
 def cmd_run(args: argparse.Namespace) -> int:
     from trader_agent.agent import Agent, run_live, run_replay
     from trader_agent.backtest import compute_metrics, format_metrics, _daily_table
-    from trader_agent.config import AgentConfig
+    from trader_agent.broker.paper import PaperBroker
+    from trader_agent.config import AgentConfig, shadow_mode
     from trader_agent.journal import Journal
     from trader_agent.strategy import build_strategy
 
@@ -154,10 +161,23 @@ def cmd_run(args: argparse.Namespace) -> int:
         journal = Journal(db)
         broker = ReplayBroker(candles, cfg.costs.slippage_points)
         agent = Agent(cfg, broker, journal, strategy, cfg.symbol, mode="replay")
+        shadows = []
+        for sh in cfg.shadows:
+            scfg = cfg.for_shadow(sh)
+            if scfg.symbol != cfg.symbol:
+                print(f"Sombra '{sh.name}' ignorada no replay: ela usa outro ativo ({scfg.symbol}).")
+                continue
+            paper = PaperBroker(broker, cfg.timeframe, scfg.costs.slippage_points)
+            shadows.append(Agent(scfg, paper, journal, build_strategy(sh.strategy), cfg.symbol,
+                                 mode=shadow_mode(sh.name), label=sh.name, log_candles=False))
         if args.detalhes:
             _setup_logging()
-        run_replay(agent)
+        run_replay(agent, shadows)
         trades = journal.trades(mode="replay")
+        if shadows:
+            from trader_agent.report import build_comparison
+
+            print(build_comparison(journal.trades(), inicio=candles.index[0].normalize()))
         journal.close()
         print(f"Replay: {strategy.name}, {candles.index[0]:%Y-%m-%d} até {candles.index[-1]:%Y-%m-%d}")
         if trades.empty:
@@ -197,7 +217,26 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"Conta {acc.login} (DEMO) | {symbol} | {strategy.name} | "
               f"stop {cfg.risk.max_loss_per_trade_points:.0f} pts | "
               f"stop diário R$ {cfg.risk.daily_loss_limit_brl:.0f}")
-        run_live(Agent(cfg, client, journal, strategy, symbol, mode="demo"), args.intervalo)
+        shadows = []
+        for sh in cfg.shadows:
+            scfg = cfg.for_shadow(sh)
+            ssym = scfg.trade_symbol
+            try:
+                client.candles(ssym, cfg.timeframe, 5)   # o ativo existe e tem histórico?
+                sdays = client.days_to_expiration(ssym)
+                if sdays is not None and sdays <= 0:
+                    raise RuntimeError("contrato vencido")
+            except Exception as e:
+                print(f"Sombra '{sh.name}' NÃO vai rodar ({ssym}): {e}")
+                continue
+            sstrat = build_strategy(sh.strategy)
+            paper = PaperBroker(client, cfg.timeframe, scfg.costs.slippage_points)
+            shadows.append(Agent(scfg, paper, journal, sstrat, ssym, mode=shadow_mode(sh.name),
+                                 label=sh.name, log_candles=False))
+            print(f"Sombra '{sh.name}' (simulada) | {ssym} | {sstrat.name} | "
+                  f"stop {scfg.risk.max_loss_per_trade_points:g} pts")
+        run_live(Agent(cfg, client, journal, strategy, symbol, mode="demo"), args.intervalo,
+                 shadows=shadows)
         journal.close()
     return 0
 
@@ -210,6 +249,13 @@ def cmd_relatorio(args: argparse.Namespace) -> int:
         print(f"Diário não encontrado: {args.diario}", file=sys.stderr)
         return 1
     j = Journal(args.diario)
+    if args.comparar:
+        from trader_agent.report import build_comparison
+
+        text = build_comparison(j.trades(), args.inicio, args.fim, args.dias)
+        j.close()
+        print(text)
+        return 0
     all_trades = j.trades(mode=args.modo, run_id=args.execucao)
     if all_trades.empty:
         print(f"O diário {args.diario} não tem operações no modo '{args.modo}'.")
@@ -264,6 +310,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--fim", help="data final (exclusiva), ex.: 2026-01-01")
     b.add_argument("--out", help="salva as operações neste CSV")
     b.add_argument("--diario", help="grava as operações com contexto neste diário (ex.: data/diario.db)")
+    b.add_argument("--sombra", help="testa uma estratégia sombra do config (ativo, risco e parâmetros dela)")
     b.set_defaults(func=cmd_backtest)
 
     r = sub.add_parser("run", help="roda o agente (conta demo no Windows, ou --replay em qualquer lugar)")
@@ -278,7 +325,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     w = sub.add_parser("relatorio", help="analisa o diário: resultados, perdas e hipóteses")
     w.add_argument("--diario", default="data/diario.db")
-    w.add_argument("--modo", default="demo", choices=["demo", "backtest", "replay"])
+    w.add_argument("--modo", default="demo",
+                   help="demo (padrão), replay, backtest ou sombra-<nome> para uma estratégia sombra")
+    w.add_argument("--comparar", action="store_true",
+                   help="compara a estratégia principal e as sombras lado a lado")
     w.add_argument("--execucao", help="(backtest) id da execução, ex.: bt-20261201-101500")
     w.add_argument("--dias", type=int, default=7, help="tamanho do período em dias (padrão: 7)")
     w.add_argument("--inicio", help="data inicial, ex.: 2026-12-01")

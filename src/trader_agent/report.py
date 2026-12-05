@@ -210,3 +210,32 @@ def build_report(trades: pd.DataFrame, events: pd.DataFrame | None, inicio, fim,
         L.append(_table(["Nível", "Mensagem", "Vezes"],
                         [[lvl, msg, n] for (lvl, msg), n in counts.head(10).items()]))
     return "\n".join(L) + "\n"
+
+
+def build_comparison(all_trades: pd.DataFrame, inicio=None, fim=None, days: int = 7) -> str:
+    """Tabela comparando a estratégia principal (demo/replay) e cada sombra no mesmo período."""
+    if all_trades.empty:
+        return "O diário ainda não tem operações.\n"
+    live = all_trades[all_trades["mode"] != "backtest"]
+    trades, inicio, fim = select_period(live, inicio, fim, days)
+    last_day = (fim - pd.Timedelta(days=1)).date()
+    L = [f"# Comparação de estratégias: {inicio.date():%d/%m/%Y} a {last_day:%d/%m/%Y}\n"]
+    if trades.empty:
+        return L[0] + "\nNenhuma operação encerrada neste período.\n"
+    rows = []
+    for mode, g in trades.groupby("mode", sort=False):
+        pnl = g["pnl_brl"]
+        gains, losses = pnl[pnl > 0].sum(), -pnl[pnl <= 0].sum()
+        daily = g.groupby(g["entry_time"].dt.date)["pnl_brl"].sum()
+        tipo = "simulada" if mode.startswith("sombra-") else "principal"
+        rows.append((pnl.sum(), [mode.removeprefix("sombra-"), tipo, g["strategy"].iloc[-1],
+                                 g["symbol"].iloc[-1], len(g), f"{(pnl > 0).mean() * 100:.0f}%",
+                                 "sem perdas" if not losses else f"{gains / losses:.2f}",
+                                 _brl(daily.min()), _brl(pnl.sum())]))
+    rows.sort(key=lambda r: -r[0])
+    L.append(_table(["Nome", "Tipo", "Estratégia", "Ativo", "Operações", "Acerto", "Fator de lucro",
+                     "Pior dia", "Resultado"], [r for _, r in rows]))
+    L.append("\nAs sombras são simuladas com os preços ao vivo: o resultado real tende a ser um "
+             "pouco pior. Poucos dias não bastam para escolher uma vencedora: compare por algumas "
+             "semanas e confirme no backtest antes de promover uma sombra a principal.")
+    return "\n".join(L) + "\n"
