@@ -175,3 +175,24 @@ def test_repeated_order_errors_stop_the_agent(tmp_path, monkeypatch):
     agent_mod.run_live(agent, poll_seconds=0, max_errors=3)
     msgs = [m for (m,) in journal.db.execute("SELECT message FROM events")]
     assert any("Encerrando" in m for m in msgs)
+
+
+def test_ignores_stale_and_backwards_candles(tmp_path):
+    """Na pré-abertura só existem candles de ontem; e o MT5 pode devolver um candle mais antigo."""
+    ontem = make_day([100.0] * 6, day="2026-11-26", start="17:55")
+    hoje = make_day([100.0] * 6, day="2026-11-27", start="09:00")
+    candles = pd.concat([ontem, hoje])
+    strat = FixedSignal(candles.index, [1] * 12)
+    agent, journal = make_agent(tmp_path, candles, strat)
+    broker = agent.broker
+    broker.i = 6                       # candle em formação: 09:00 de hoje; fechados: só os de ontem
+    assert agent.step() is False and not agent.started
+    msgs = [m for (m,) in journal.db.execute("SELECT message FROM events")]
+    assert sum("Aguardando o primeiro candle de hoje" in m for m in msgs) == 1
+    agent.step()                       # não repete o aviso
+    assert journal.db.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 1
+    broker.i = 8                       # 09:00 e 09:05 de hoje já fecharam
+    assert agent.step() is True and agent.started
+    broker.i = 7                       # a corretora "volta no tempo"
+    assert agent.step() is False
+    assert agent.last_candle == candles.index[7]

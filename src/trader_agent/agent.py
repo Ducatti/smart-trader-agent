@@ -57,6 +57,7 @@ class Agent:
         self.last_signal = 0
         self.wait_signal: int | None = None
         self.started = False
+        self.waiting_open = False
 
     # ------------------------------------------------------------------ utils
     def _event(self, level: str, msg: str, when=None) -> None:
@@ -124,9 +125,23 @@ class Agent:
             self._close("horário limite", now)
 
         candles = self.broker.candles(self.symbol, self.cfg.timeframe, LOOKBACK)
-        if candles.empty or candles.index[-1] == self.last_candle:
+        if candles.empty:
             return False
-        self.last_candle = candles.index[-1]
+        last = candles.index[-1]
+        # Só candles NOVOS: às vezes o MT5 devolve um candle mais antigo que o anterior
+        # (por exemplo enquanto monta o histórico, na abertura).
+        if self.last_candle is not None and last <= self.last_candle:
+            return False
+        # Antes do primeiro candle fechado de hoje (pré-abertura, leilão), os dados
+        # ainda são os de ontem e podem estar instáveis: não decide nada.
+        if last.date() != now.date():
+            if not self.waiting_open:
+                self.waiting_open = True
+                self._event("info", "Aguardando o primeiro candle de hoje fechar "
+                                    "para começar a acompanhar o sinal.", now)
+            return False
+        self.waiting_open = False
+        self.last_candle = last
         signal = int(self.strategy.signals(candles).iloc[-1])
         self.last_signal = signal
         self._log_candle(candles, signal)
@@ -135,8 +150,8 @@ class Agent:
             self.started = True
             if signal != 0:
                 self.wait_signal = signal
-                self._event("info", f"Iniciado com sinal {signal:+d}: aguardando o sinal "
-                                    "mudar antes da primeira entrada.", now)
+                self._event("info", f"Iniciado com sinal {signal:+d} (candle das {last:%H:%M}): "
+                                    "aguardando o sinal mudar antes da primeira entrada.", now)
         elif self.wait_signal is not None and signal != self.wait_signal:
             self.wait_signal = None
 
