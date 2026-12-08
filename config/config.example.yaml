@@ -35,13 +35,15 @@ costs:
   per_contract_per_side_brl: 0.30   # emolumentos e taxas por contrato, na entrada e na saída
   slippage_points: 5                # derrapagem: diferença entre o preço esperado e o executado
 
-# Estratégia (etapa 2). Opções: "ma_cross" (cruzamento de médias)
-# ou "opening_range" (rompimento da faixa de abertura).
+# Estratégia (etapa 2). Opções: "ma_cross" (cruzamento de médias),
+# "opening_range" (rompimento da faixa de abertura)
+# ou "day_reversion" (reversão à média do dia).
 strategy:
   name: ma_cross
   fast: 9                  # média rápida, em candles
   slow: 21                 # média lenta, em candles
   opening_minutes: 15      # duração da faixa de abertura (opening_range)
+  stretch_atr: 5           # esticão mínimo para entrar, em ATRs (day_reversion)
   allow_short: true        # permite operar vendido (apostar na queda)
   take_profit_points: null # alvo de lucro em pontos; null = sem alvo, sai pelo sinal contrário
 
@@ -59,6 +61,9 @@ shadows: []
 #   - name: abertura-30
 #     strategy: {name: opening_range, opening_minutes: 30, take_profit_points: 600}
 #     risk: {max_loss_per_trade_points: 800}
+#   - name: reversao-5atr
+#     strategy: {name: day_reversion, stretch_atr: 5}
+#     risk: {max_loss_per_trade_points: 300}
 #   - name: dolar-9-21                # mini-dólar: 1 ponto = R$ 10, tick de 0,5 ponto
 #     symbol: "WDO$"
 #     trade_symbol: "WDOF27"          # vence todo mês: F=jan, G=fev, H=mar, J=abr, K=mai, M=jun,

@@ -79,6 +79,7 @@ def cmd_backtest(args: argparse.Namespace) -> int:
         cfg = cfg.for_shadow(found[0])   # usa ativo, risco, custos e estratégia da sombra
     overrides = {k: v for k, v in {"name": args.estrategia, "fast": args.fast, "slow": args.slow,
                                    "opening_minutes": args.abertura,
+                                   "stretch_atr": args.esticao,
                                    "take_profit_points": args.alvo}.items() if v is not None}
     if args.so_compra:
         overrides["allow_short"] = False
@@ -298,8 +299,10 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("csv")
     b.add_argument("--config", default=DEFAULT_CONFIG,
                    help="se o arquivo não existir, usa os valores padrão")
-    b.add_argument("--estrategia", choices=["ma_cross", "opening_range"],
-                   help="ma_cross (cruzamento de médias) ou opening_range (rompimento da abertura)")
+    b.add_argument("--estrategia", choices=["ma_cross", "opening_range", "day_reversion"],
+                   help="ma_cross (cruzamento de médias), opening_range (rompimento da abertura) "
+                        "ou day_reversion (reversão à média do dia)")
+    b.add_argument("--esticao", type=float, help="esticão mínimo em ATRs (day_reversion)")
     b.add_argument("--abertura", type=int, help="minutos da faixa de abertura (opening_range)")
     b.add_argument("--fast", type=int, help="período da média rápida")
     b.add_argument("--slow", type=int, help="período da média lenta")

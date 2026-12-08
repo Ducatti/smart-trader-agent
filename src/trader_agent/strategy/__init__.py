@@ -9,10 +9,11 @@ Quem decide se a ordem é executada (horário, limites de risco, stop) é o
 motor de backtest e, depois, o agente. A estratégia só dá a opinião.
 """
 
+from trader_agent.strategy.day_reversion import DayReversionStrategy
 from trader_agent.strategy.ma_cross import MACrossStrategy
 from trader_agent.strategy.opening_range import OpeningRangeStrategy
 
-__all__ = ["MACrossStrategy", "OpeningRangeStrategy", "build_strategy"]
+__all__ = ["DayReversionStrategy", "MACrossStrategy", "OpeningRangeStrategy", "build_strategy"]
 
 
 def build_strategy(cfg):
@@ -21,4 +22,6 @@ def build_strategy(cfg):
         return MACrossStrategy(cfg.fast, cfg.slow, cfg.allow_short)
     if cfg.name == "opening_range":
         return OpeningRangeStrategy(cfg.opening_minutes, allow_short=cfg.allow_short)
+    if cfg.name == "day_reversion":
+        return DayReversionStrategy(cfg.stretch_atr, cfg.wait_candles, allow_short=cfg.allow_short)
     raise ValueError(f"Estratégia desconhecida: {cfg.name}")

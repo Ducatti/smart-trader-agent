@@ -140,6 +140,9 @@ shadows:
   - name: medias-20-50
     strategy: {name: ma_cross, fast: 20, slow: 50}
     risk: {max_loss_per_trade_points: 500}
+  - name: reversao-5atr
+    strategy: {name: day_reversion, stretch_atr: 5}
+    risk: {max_loss_per_trade_points: 300}
   - name: dolar-9-21
     symbol: "WDO$"
     trade_symbol: "WDOF27"
