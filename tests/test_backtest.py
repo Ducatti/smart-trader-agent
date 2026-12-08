@@ -135,3 +135,29 @@ def test_opening_range_resets_each_day():
     day2 = make_candles([(100, 110, 95, 105)] * 4, day="2026-11-30", start="09:00")
     s = OpeningRangeStrategy(minutes=15).signals(pd.concat([day1, day2]))
     assert s.tolist() == [0, 0, 0, 1, 0, 0, 0, 0]
+
+
+def test_day_reversion_signals():
+    from trader_agent.strategy import DayReversionStrategy
+
+    # dia calmo em 1000, depois um tombo forte e a volta para a média
+    prices = [1000.0] * 20 + [900.0, 880.0, 900.0, 950.0, 1000.0, 1000.0]
+    idx = pd.date_range("2026-11-27 09:00", periods=len(prices), freq="5min")
+    df = pd.DataFrame({"open": prices, "high": [p + 5 for p in prices],
+                       "low": [p - 5 for p in prices], "close": prices}, index=idx)
+    strat = DayReversionStrategy(stretch_atr=3, wait_candles=6)
+    sig = strat.signals(df)
+    assert (sig.iloc[:20] == 0).all()            # sem esticão, fica fora
+    assert sig.iloc[20] == 1                     # caiu muito abaixo da média do dia: compra
+    assert sig.iloc[23] == 1                     # segura enquanto não volta à média
+    assert sig.iloc[24] == 0                     # cruzou a média: sai
+    assert strat.signals(df.iloc[:22]).iloc[-1] == 1   # mesmo sinal com menos histórico
+    # nos primeiros candles do dia não opera, mesmo com esticão
+    early = DayReversionStrategy(stretch_atr=3, wait_candles=30).signals(df)
+    assert (early == 0).all()
+    # sem venda a descoberto, esticão para cima não gera sinal
+    up = df.copy()
+    up[["open", "high", "low", "close"]] = 2000 - df[["open", "high", "low", "close"]].values
+    up["high"], up["low"] = up["close"] + 5, up["close"] - 5
+    assert DayReversionStrategy(3, 6).signals(up).iloc[20] == -1
+    assert DayReversionStrategy(3, 6, allow_short=False).signals(up).iloc[20] == 0

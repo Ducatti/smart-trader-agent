@@ -176,7 +176,7 @@ class Agent:
         detalhes = ""
         if hasattr(self.strategy, "indicators"):
             last = self.strategy.indicators(candles).iloc[-1]
-            partes = [f"{k} {v:.0f}" for k, v in last.items()
+            partes = [f"{k} {v:.1f}" if abs(v) < 100 else f"{k} {v:.0f}" for k, v in last.items()
                       if isinstance(v, (int, float)) and v == v]
             detalhes = " | " + ", ".join(partes) if partes else ""
         espera = " | aguardando o sinal mudar" if self.wait_signal is not None else ""

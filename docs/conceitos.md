@@ -58,6 +58,32 @@ estratégia compra. Se fechar **abaixo da mínima**, vende. A ideia é que quem
 trader-agent backtest data/WIN_M5.csv --estrategia opening_range --abertura 15 --stop 500 --alvo 600
 ```
 
+## 3c. Reversão à média do dia
+
+É o oposto do cruzamento de médias. Em vez de seguir o movimento, ela aposta
+que um movimento **exagerado** vai voltar pelo menos em parte.
+
+- Calcula o **preço médio do dia** (desde a abertura).
+- Mede o **esticão**: a distância do preço até essa média, em ATRs. O ATR é o
+  quanto um candle costuma andar, então "5 ATRs" quer dizer "cinco candles
+  típicos de distância".
+- Preço muito **abaixo** da média do dia: compra. Muito **acima**: vende.
+- Sai quando o preço volta a cruzar a média do dia, ou no stop.
+
+Ela costuma ir bem em dias que vão e voltam, e mal em dias de tendência forte,
+quando o preço estica e continua esticando.
+
+```bash
+trader-agent backtest data/WIN_M5.csv --estrategia day_reversion --esticao 5 --stop 300
+```
+
+No histórico de 2025 e 2026 ela foi a primeira ideia com resultado positivo
+nos dois anos em parâmetros vizinhos (esticão de 5 a 6 ATRs, stop de 300 a 400
+pontos), mas com ressalvas sérias: são só umas 100 operações por ano, o lucro
+de 2026 depende de poucos dias, e fora dessa faixa estreita o resultado some.
+Trate como **candidata em observação**, rodando como sombra, e não como
+estratégia validada.
+
 ## 4. Gestão de risco (mais importante que a estratégia)
 
 | Regra | O que faz | Padrão |

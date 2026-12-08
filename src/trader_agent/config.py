@@ -52,12 +52,15 @@ class CostsConfig(BaseModel):
 class StrategyConfig(BaseModel):
     """Estratégia escolhida e seus parâmetros."""
 
-    name: Literal["ma_cross", "opening_range"] = "ma_cross"
+    name: Literal["ma_cross", "opening_range", "day_reversion"] = "ma_cross"
     # cruzamento de médias
     fast: int = Field(9, ge=1)
     slow: int = Field(21, ge=2)
     # rompimento da abertura
     opening_minutes: int = Field(15, ge=5)
+    # reversão à média do dia
+    stretch_atr: float = Field(5.0, gt=0)   # esticão mínimo para entrar, em ATRs
+    wait_candles: int = Field(6, ge=1)      # candles de espera depois da abertura
     # comuns
     allow_short: bool = True
     take_profit_points: float | None = Field(None, gt=0)
